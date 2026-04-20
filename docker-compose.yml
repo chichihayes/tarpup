@@ -1,0 +1,44 @@
+# No db service — Supabase hosts Postgres externally.
+# Two services only: backend (FastAPI) and frontend (Next.js).
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Runtime queries: use pooler URL (port 6543, transaction mode)
+      DATABASE_URL: ${DATABASE_URL}
+      # Migrations only: use direct URL (port 5432, session mode)
+      DATABASE_URL_DIRECT: ${DATABASE_URL_DIRECT}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-20250514}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-voyage-3-large}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+      ALIGNMENT_THRESHOLD: ${ALIGNMENT_THRESHOLD:-0.65}
+      COMPLETENESS_THRESHOLD: ${COMPLETENESS_THRESHOLD:-0.70}
+      MAX_ROUNDS: ${MAX_ROUNDS:-3}
+      ESCALATION_SUGGESTION_THRESHOLD: ${ESCALATION_SUGGESTION_THRESHOLD:-0.45}
+      LLM_COST_ALERT_USD: ${LLM_COST_ALERT_USD:-0.05}
+      APP_ENV: ${APP_ENV:-development}
+    command: >
+      sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # NEXT_PUBLIC_* vars must be passed as build args — they are inlined
+        # into the JS bundle at `npm run build` time, not at container start.
+        NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000/api/v1/negotiation
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend

@@ -1,0 +1,11 @@
+.git
+.gitignore
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+pytest-cache-files-*
+frontend/node_modules
+frontend/.next
+.runlogs
